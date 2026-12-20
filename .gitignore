@@ -1,0 +1,19 @@
+# Local environment
+.env
+.env.local
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Node (test tooling only)
+node_modules/
+
+# Editors and OS noise
+.DS_Store
+Thumbs.db
+*.log
+.idea/
+.vscode/
