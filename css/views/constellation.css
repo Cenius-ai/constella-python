@@ -1,0 +1,90 @@
+/* Constellation guide: hero pattern, star table, hop route. */
+
+.guide-hero {
+  display: grid;
+  gap: var(--space-3);
+  margin-bottom: var(--space-6);
+}
+
+.guide-hero .star-map {
+  max-height: 26rem;
+  aspect-ratio: 3 / 2;
+}
+
+.guide-hero__note {
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+  margin: 0;
+}
+
+.guide-section {
+  margin-bottom: var(--space-6);
+}
+
+.star-table td.num {
+  white-space: nowrap;
+}
+
+.star-table .mag-bar {
+  margin-top: var(--space-2);
+}
+
+.hop {
+  margin-bottom: var(--space-6);
+}
+
+.hop__note {
+  max-width: var(--measure);
+  color: var(--ink-soft);
+}
+
+.hop__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.hop-trail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  counter-reset: hop;
+}
+
+.hop-trail__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--card);
+  font-size: var(--text-sm);
+}
+
+.hop-trail__item::after {
+  content: "\2192";
+  color: var(--muted-foreground);
+  margin-left: var(--space-2);
+}
+
+.hop-trail__item:last-child::after { content: ""; margin: 0; }
+
+.hop-trail__item--current {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+
+.guide-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+}

@@ -1,0 +1,101 @@
+/* Night-sky calendar: hemisphere toggle, month strip, highlight cards. */
+
+.hemisphere-toggle {
+  display: inline-flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  margin-top: var(--space-4);
+  background: var(--muted);
+  border-radius: var(--radius-pill);
+}
+
+.hemisphere-toggle__button {
+  border-color: transparent;
+  background: transparent;
+  font-size: var(--text-sm);
+}
+
+.hemisphere-toggle__button[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.month-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: var(--space-2);
+  margin-bottom: var(--space-6);
+}
+
+.month-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 4.75rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  text-decoration: none;
+  transition: transform var(--dur) var(--ease-spring), border-color var(--dur) var(--ease-out);
+}
+
+.month-tile:hover {
+  transform: scale(1.03);
+  border-color: var(--accent);
+}
+
+.month-tile[aria-current="page"] {
+  background: var(--accent-soft-strong);
+  border-color: var(--accent);
+}
+
+.month-tile__name {
+  font-family: var(--font-heading);
+  font-size: var(--text-lg);
+}
+
+.month-tile__count {
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+}
+
+.highlight-grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  align-items: start;
+}
+
+.highlight__title {
+  margin-bottom: var(--space-2);
+}
+
+.highlight__summary {
+  color: var(--ink-soft);
+}
+
+.highlight__subhead {
+  font-size: var(--text-base);
+  font-family: var(--font-body);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+  margin-bottom: var(--space-2);
+}
+
+.highlight__how {
+  font-size: var(--text-sm);
+}
+
+.highlight__meta {
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-3);
+  margin-top: var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+}

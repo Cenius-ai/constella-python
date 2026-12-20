@@ -1,0 +1,36 @@
+/* Saved runs table + profile screens. */
+
+.run-table td, .run-table th { white-space: nowrap; }
+
+.profile-card {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  margin-bottom: var(--space-5);
+  box-shadow: var(--shadow-1);
+}
+
+.profile-card .field { margin-bottom: 0; }
+
+.profile-card .dialog__actions { margin-top: 0; }
+
+.profile-card .section-head { margin: 0 0 var(--space-2); }
+
+.lock-icon {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: var(--radius-blob);
+  background: var(--accent-soft-strong);
+  color: var(--accent);
+}
+
+.profile-card .stat-grid { margin: 0 0 var(--space-3); }
+
+@media (max-width: 420px) {
+  .profile-card { padding: var(--space-4); }
+}

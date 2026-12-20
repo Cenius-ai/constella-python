@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Constella">
+  <rect width="64" height="64" rx="16" fill="#f8fcf5" />
+  <path d="M18 44 L26 26 L38 34 L48 18" stroke="#528a54" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="18" cy="44" r="4.5" fill="#1a2213" />
+  <circle cx="26" cy="26" r="6" fill="#528a54" />
+  <circle cx="38" cy="34" r="3.6" fill="#1a2213" />
+  <circle cx="48" cy="18" r="6.6" fill="#528a54" />
+</svg>
