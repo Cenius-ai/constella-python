@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Constellation library — Constella</title>
+  <meta name="description" content="Browse 24 constellations with their brightest stars, charts and star-hopping routes. A static, offline-first night-sky guide.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <script src="./js/theme-boot.js"></script>
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/components.css">
+  <link rel="stylesheet" href="./css/views/library.css">
+  <link rel="stylesheet" href="./css/views/constellation.css">
+  <link rel="stylesheet" href="./css/views/calendar.css">
+  <link rel="stylesheet" href="./css/views/quiz.css">
+  <link rel="stylesheet" href="./css/views/profile.css">
+</head>
+<body data-route="#/constellations">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="topbar">
+    <div class="topbar__inner">
+      <a class="brand" href="#/constellations">
+        <span class="brand__mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+            <path d="M18 44 L26 26 L38 34 L48 18" stroke="#528a54" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"></path>
+            <circle cx="26" cy="26" r="7" fill="#528a54"></circle>
+            <circle cx="48" cy="18" r="8" fill="#528a54"></circle>
+            <circle cx="18" cy="44" r="5" fill="#1a2213"></circle>
+          </svg>
+        </span>
+        Constella
+      </a>
+
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Show navigation menu">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false">
+          <path d="M4 7h16"></path><path d="M4 12h16"></path><path d="M4 17h16"></path>
+        </svg>
+      </button>
+
+      <nav class="nav" id="primary-nav" aria-label="Primary">
+        <ul class="nav__list">
+          <li><a class="nav__link" data-nav="constellations" href="#/constellations">Constellations</a></li>
+          <li><a class="nav__link" data-nav="calendar" href="#/calendar">Calendar</a></li>
+          <li><a class="nav__link" data-nav="quiz" href="#/quiz">Quiz</a></li>
+          <li><a class="nav__link" data-nav="profile" href="#/profile">Profile</a></li>
+        </ul>
+      </nav>
+
+      <button class="btn btn--small" id="theme-toggle" type="button" aria-pressed="false">
+        <span id="theme-toggle-icon" aria-hidden="true"></span>
+        <span class="visually-hidden" id="theme-toggle-label">Theme</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <div class="page">
+      <p class="kicker">Loading sky data…</p>
+      <h1>Constella</h1>
+      <p class="prose">If this text stays on screen, the app's own scripts did not run. Constella is a static site: serve the folder over http (for example <code>python3 -m http.server 8000</code>) rather than opening the file directly.</p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer__inner">
+      <p>Constella — a pocket guide to the night sky. Star positions are stylised, and highlight windows are curated seed data rather than ephemeris output.</p>
+      <p><a href="#/constellations">Constellations</a> · <a href="#/calendar">Calendar</a> · <a href="#/quiz">Quiz</a> · <a href="#/profile">Profile</a></p>
+    </div>
+  </footer>
+
+  <p class="visually-hidden" id="route-announcer" role="status" aria-live="polite"></p>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

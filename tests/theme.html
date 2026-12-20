@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Constella theme driver</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+  <h1>Constella theme driver</h1>
+  <p>Checks the light/dark toggle, that the choice is stored, and that it is applied before first paint after a reload. Read by tests/test_browser.py.</p>
+  <pre id="out">starting…</pre>
+  <iframe id="app" src="/index.html" width="900" height="700" title="Constella under test"></iframe>
+
+<script>
+const out = document.getElementById('out');
+const failures = [];
+const log = (line) => { out.textContent += '\n' + line; };
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const frame = document.getElementById('app');
+const win = () => frame.contentWindow;
+const doc = () => frame.contentDocument;
+
+async function waitFor(probe, label, timeout = 15000) {
+  const started = Date.now();
+  for (;;) {
+    let value = null;
+    try { value = probe(); } catch (error) { value = null; }
+    if (value) return value;
+    if (Date.now() - started > timeout) throw new Error('timed out waiting for ' + label);
+    await sleep(40);
+  }
+}
+
+async function check(name, body) {
+  try {
+    await body();
+    log('ok   - ' + name);
+  } catch (error) {
+    failures.push(name);
+    log('FAIL - ' + name + ' :: ' + error.message);
+  }
+}
+
+(async function run() {
+  await check('the toggle switches the palette and stores the choice', async () => {
+    await waitFor(() => doc().querySelectorAll('.card--link').length === 24, 'the library');
+    const before = doc().documentElement.getAttribute('data-theme');
+    doc().getElementById('theme-toggle').click();
+    const after = await waitFor(() => {
+      const now = doc().documentElement.getAttribute('data-theme');
+      return now && now !== before ? now : null;
+    }, 'the theme to change');
+    const stored = win().localStorage.getItem('constella:v1:theme');
+    if (stored !== JSON.stringify(after)) throw new Error('stored theme was ' + stored);
+  });
+
+  await check('the stored theme is applied before first paint after a reload', async () => {
+    const expected = JSON.parse(win().localStorage.getItem('constella:v1:theme'));
+    const loaded = new Promise((resolve) => frame.addEventListener('load', resolve, { once: true }));
+    win().location.reload();
+    await loaded;
+    const first = await waitFor(() => doc().documentElement.getAttribute('data-theme'), 'the theme attribute');
+    if (first !== expected) throw new Error(`expected ${expected} after reload, saw ${first}`);
+    const body = win().getComputedStyle(doc().body).backgroundColor;
+    if (expected === 'dark' && !/rgb\(1[0-9], 2[0-9], 1[0-9]\)|rgb\(16, 21, 12\)/.test(body)) {
+      throw new Error('dark palette did not apply, background is ' + body);
+    }
+  });
+
+  await check('the choice can be switched back', async () => {
+    const before = doc().documentElement.getAttribute('data-theme');
+    doc().getElementById('theme-toggle').click();
+    await waitFor(() => doc().documentElement.getAttribute('data-theme') !== before, 'the theme to change back');
+  });
+
+  log(failures.length ? 'THEME FAILED (' + failures.length + '): ' + failures.join('; ') : 'THEME OK');
+  document.title = failures.length ? 'THEME FAILED' : 'THEME OK';
+}());
+</script>
+</body>
+</html>

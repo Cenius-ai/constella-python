@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Constella responsive driver</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+  <h1>Constella responsive driver</h1>
+  <p>Loads every screen in narrow iframes and checks there is no sideways scroll and that tap targets are at least 44px. Read by tests/test_browser.py.</p>
+  <pre id="out">starting…</pre>
+
+<script>
+const out = document.getElementById('out');
+const failures = [];
+const log = (line) => { out.textContent += '\n' + line; };
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const WIDTHS = [320, 390];
+const ROUTES = [
+  ["constellations", "#/constellations"],
+  ["constellation guide", "#/constellation/orion"],
+  ["calendar", "#/calendar"],
+  ["quiz", "#/quiz"],
+  ["profile", "#/profile"],
+];
+
+async function waitFor(probe, label, timeout = 15000) {
+  const started = Date.now();
+  for (;;) {
+    let value = null;
+    try { value = probe(); } catch (error) { value = null; }
+    if (value) return value;
+    if (Date.now() - started > timeout) throw new Error('timed out waiting for ' + label);
+    await sleep(50);
+  }
+}
+
+function loadFrame(width, hash) {
+  return new Promise((resolve) => {
+    const frame = document.createElement('iframe');
+    frame.style.width = width + 'px';
+    frame.style.height = '820px';
+    frame.style.border = '0';
+    frame.src = '/index.html' + hash;
+    frame.addEventListener('load', () => resolve(frame), { once: true });
+    document.body.append(frame);
+  });
+}
+
+async function check(name, body) {
+  try {
+    await body();
+    log('ok   - ' + name);
+  } catch (error) {
+    failures.push(name);
+    log('FAIL - ' + name + ' :: ' + error.message);
+  }
+}
+
+(async function run() {
+  for (const width of WIDTHS) {
+    for (const [label, hash] of ROUTES) {
+      await check(`${label} at ${width}px: no sideways scroll`, async () => {
+        const frame = await loadFrame(width, hash);
+        const doc = frame.contentDocument;
+        const win = frame.contentWindow;
+        await waitFor(() => doc.querySelector('main .page'), `${label} to render at ${width}px`);
+        await sleep(120);
+        const overflow = doc.documentElement.scrollWidth - win.innerWidth;
+        if (overflow > 1) {
+          throw new Error(`content is ${overflow}px wider than the viewport`);
+        }
+      });
+    }
+  }
+
+  await check('top bar controls are at least 44px tall at 390px', async () => {
+    const frame = await loadFrame(390, '#/constellations');
+    const doc = frame.contentDocument;
+    await waitFor(() => doc.querySelectorAll('.card--link').length === 12, 'the library');
+    const controls = [...doc.querySelectorAll('.topbar button, .topbar a, .chip, .btn')]
+      .filter((node) => node.offsetParent !== null);
+    if (!controls.length) throw new Error('no controls found');
+    const small = controls
+      .filter((node) => node.getBoundingClientRect().height < 43.5)
+      .map((node) => `${node.tagName.toLowerCase()} "${(node.textContent || '').trim().slice(0, 18)}" ${node.getBoundingClientRect().height.toFixed(1)}px`);
+    if (small.length) throw new Error('under 44px: ' + small.join(', '));
+  });
+
+  await check('the library collapses to one column at 320px', async () => {
+    const frame = await loadFrame(320, '#/constellations');
+    const doc = frame.contentDocument;
+    await waitFor(() => doc.querySelectorAll('.card--link').length === 12, 'the library');
+    const grid = doc.querySelector('.card-grid');
+    const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+    if (columns !== 1) throw new Error(`expected a single column, saw ${columns}`);
+  });
+
+  await check('the mobile menu button is visible and the nav starts closed at 390px', async () => {
+    const frame = await loadFrame(390, '#/constellations');
+    const doc = frame.contentDocument;
+    await waitFor(() => doc.querySelectorAll('.card--link').length === 12, 'the library');
+    const toggle = doc.getElementById('nav-toggle');
+    if (getComputedStyle(toggle).display === 'none') throw new Error('the menu button is hidden at 390px');
+    const nav = doc.getElementById('primary-nav');
+    if (nav.getBoundingClientRect().height > 0) throw new Error('the nav should start collapsed on a phone');
+  });
+
+  log(failures.length ? 'RESPONSIVE FAILED (' + failures.length + '): ' + failures.join('; ') : 'RESPONSIVE OK');
+  document.title = failures.length ? 'RESPONSIVE FAILED' : 'RESPONSIVE OK';
+}());
+</script>
+</body>
+</html>

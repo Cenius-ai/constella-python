@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Constella interactive test driver</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+  <h1>Constella interactive driver</h1>
+  <p>Drives the real app in an iframe with real clicks, keystrokes and hash navigation, then prints a verdict below. Read by tests/test_browser.py through <code>chromium --dump-dom</code>.</p>
+  <pre id="out">starting…</pre>
+  <iframe id="app" src="/index.html" title="Constella under test" width="1024" height="900"></iframe>
+
+<script>
+const out = document.getElementById('out');
+const failures = [];
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function log(line) {
+  out.textContent += '\n' + line;
+}
+
+const frame = document.getElementById('app');
+const win = () => frame.contentWindow;
+const doc = () => frame.contentDocument;
+
+function byText(selector, needle) {
+  return [...doc().querySelectorAll(selector)]
+    .find((node) => (node.textContent || '').includes(needle)) || null;
+}
+
+function cardTitles() {
+  return [...doc().querySelectorAll('.card__title')].map((node) => node.textContent.trim());
+}
+
+async function waitFor(probe, label, timeout = 15000) {
+  const started = Date.now();
+  for (;;) {
+    let value = null;
+    try { value = probe(); } catch (error) { value = null; }
+    if (value) return value;
+    if (Date.now() - started > timeout) throw new Error('timed out waiting for ' + label);
+    await sleep(40);
+  }
+}
+
+async function check(name, body) {
+  try {
+    await body();
+    log('ok   - ' + name);
+  } catch (error) {
+    failures.push(name);
+    log('FAIL - ' + name + ' :: ' + error.message);
+  }
+}
+
+function type(input, value) {
+  input.value = value;
+  input.dispatchEvent(new (win().Event)('input', { bubbles: true }));
+}
+
+function press(key) {
+  doc().dispatchEvent(new (win().KeyboardEvent)('keydown', { key, bubbles: true }));
+}
+
+function stored(key) {
+  return JSON.parse(win().localStorage.getItem('constella:v1:' + key) || 'null');
+}
+
+(async function run() {
+  await check('library renders twelve seeded constellation cards', async () => {
+    await waitFor(() => doc().querySelectorAll('.card--link').length === 12, '12 constellation cards');
+    const count = doc().querySelector('.result-count').textContent.trim();
+    if (count !== '12 of 24 constellations') throw new Error('count read "' + count + '"');
+    const first = doc().querySelector('.card');
+    for (const part of ['.card__title', '.badge', '.star-map', '.card__meta']) {
+      if (!first.querySelector(part)) throw new Error('a card is missing ' + part);
+    }
+    if (doc().querySelectorAll('.star-map').length !== 12) throw new Error('every card needs an inline star pattern');
+  });
+
+  await check('the grid pages twelve at a time', async () => {
+    const firstPage = cardTitles();
+    const next = byText('button', 'Next page');
+    if (!next || next.disabled) throw new Error('no Next page control on page one');
+    next.click();
+    await waitFor(() => doc().querySelector('.pager__status').textContent.includes('Page 2 of'), 'page two');
+    const secondPage = cardTitles();
+    if (secondPage.length !== 12) throw new Error('page two shows ' + secondPage.length + ' cards');
+    if (secondPage.some((name) => firstPage.includes(name))) throw new Error('page two repeats page one');
+    const previous = byText('button', 'Previous page');
+    previous.click();
+    await waitFor(() => doc().querySelector('.pager__status').textContent.includes('Page 1 of'), 'back to page one');
+    if (cardTitles().join(',') !== firstPage.join(',')) throw new Error('page one did not come back unchanged');
+  });
+
+  await check('search narrows the grid and reports the count', async () => {
+    const input = doc().getElementById('constellation-search');
+    type(input, 'ori');
+    await waitFor(() => doc().querySelectorAll('.card--link').length === 1, 'a single result');
+    const title = doc().querySelector('.card__title').textContent.trim();
+    if (title !== 'Orion') throw new Error('wrong card: ' + title);
+    const count = doc().querySelector('.result-count').textContent.trim();
+    if (count !== '1 of 24 constellations') throw new Error('count read "' + count + '"');
+    if (!doc().querySelector('.pager').hidden) throw new Error('the pager should hide for a single result');
+  });
+
+  await check('an empty search offers a reset that restores the grid', async () => {
+    const input = doc().getElementById('constellation-search');
+    type(input, 'zzzz');
+    const empty = await waitFor(() => doc().querySelector('.empty__title'), 'empty state');
+    if (!empty.textContent.includes('No constellations match')) throw new Error('unexpected empty copy');
+    byText('button', 'Reset filters').click();
+    await waitFor(() => doc().querySelectorAll('.card--link').length === 12, 'the grid again');
+    if (doc().getElementById('constellation-search').value !== '') throw new Error('search box was not cleared');
+  });
+
+  await check('a season chip filters the grid and shows as active', async () => {
+    const chip = byText('button', 'Winter');
+    chip.click();
+    await waitFor(() => doc().querySelectorAll('.card--link').length < 12, 'a narrowed grid');
+    const active = [...doc().querySelectorAll('.chip')].filter((c) => c.getAttribute('aria-pressed') === 'true');
+    if (!active.some((c) => c.textContent.trim() === 'Winter')) throw new Error('winter chip is not marked active');
+    byText('button', 'All seasons').click();
+    await waitFor(() => doc().querySelectorAll('.card--link').length === 12, 'the grid again');
+  });
+
+  await check('opening a guide renders its star table and records the visit', async () => {
+    doc().querySelector('.card--link[href="#/constellation/andromeda"]').click();
+    await waitFor(() => win().location.hash === '#/constellation/andromeda', 'the guide route');
+    const rows = await waitFor(() => {
+      const found = doc().querySelectorAll('.star-table tbody tr');
+      return found.length >= 5 ? found : null;
+    }, 'star table rows');
+    if (!doc().body.textContent.includes('Alpha Andromedae')) throw new Error('Bayer designations are missing');
+    if (rows.length !== 6) throw new Error('expected 6 Andromeda stars, saw ' + rows.length);
+    const profile = await waitFor(() => stored('profile') || {}, 'the stored profile');
+    if (!profile.viewedConstellationIds.includes('andromeda')) throw new Error('the visit was not recorded');
+  });
+
+  await check('the next star hop navigates through the curated route', async () => {
+    const next = await waitFor(() => byText('a', 'Next hop'), 'the next hop link');
+    if (next.getAttribute('href') !== '#/constellation/perseus') throw new Error('unexpected hop target ' + next.getAttribute('href'));
+    next.click();
+    await waitFor(() => win().location.hash === '#/constellation/perseus', 'the Perseus guide');
+    await waitFor(() => doc().querySelector('h1').textContent.trim() === 'Perseus', 'the Perseus heading');
+  });
+
+  await check('the hemisphere toggle swaps the calendar and persists', async () => {
+    win().location.hash = '#/calendar';
+    await waitFor(() => doc().querySelectorAll('.month-tile').length === 12, 'twelve month tiles');
+    const northern = doc().querySelector('.month-tile__count').textContent;
+    byText('button', 'Southern sky').click();
+    await waitFor(() => {
+      const pressed = byText('button', 'Southern sky');
+      return pressed && pressed.getAttribute('aria-pressed') === 'true';
+    }, 'the southern toggle to be selected');
+    const storedProfile = await waitFor(() => stored('profile') || {}, 'the stored profile');
+    if (storedProfile.hemisphere !== 'south') throw new Error('the choice was not stored');
+    win().location.hash = '#/constellations';
+    await waitFor(() => doc().querySelectorAll('.card--link').length === 12, 'the library');
+    win().location.hash = '#/calendar';
+    await waitFor(() => doc().querySelectorAll('.month-tile').length === 12, 'the calendar again');
+    const stillSouthern = byText('button', 'Southern sky').getAttribute('aria-pressed');
+    if (stillSouthern !== 'true') throw new Error('the choice did not survive leaving and returning');
+    if (northern === null) throw new Error('month tiles are not showing counts');
+  });
+
+  await check('a highlight links through to its constellation guide', async () => {
+    const link = await waitFor(() => byText('a', 'guide'), 'a guide link on a highlight');
+    const href = link.getAttribute('href');
+    if (!href.startsWith('#/constellation/')) throw new Error('unexpected guide link ' + href);
+  });
+
+  await check('a full quiz run is answered by clicking and saves a score', async () => {
+    const before = (stored('runs') || []).length;
+    win().location.hash = '#/quiz';
+    const start = await waitFor(() => byText('button', 'Start a new run') || byText('button', 'Take the first quiz'), 'the start button');
+    start.click();
+    await waitFor(() => doc().getElementById('quiz-card'), 'the first question card');
+    for (let index = 0; index < 10; index += 1) {
+      const progress = doc().querySelector('.quiz-card__progress-text').textContent;
+      if (!progress.includes('Question ' + (index + 1) + ' of 10')) {
+        throw new Error('progress read "' + progress + '" at question ' + (index + 1));
+      }
+      const choices = doc().querySelectorAll('.quiz-choice');
+      if (choices.length !== 4) throw new Error('expected four choices, saw ' + choices.length);
+      choices[index % 4].click();
+      await waitFor(() => {
+        const cont = doc().getElementById('quiz-continue');
+        return cont && !cont.disabled ? cont : null;
+      }, 'the Continue button to enable');
+      const feedback = doc().querySelector('.quiz-feedback').textContent.trim();
+      if (!feedback) throw new Error('no right/wrong feedback after answering');
+      doc().getElementById('quiz-continue').click();
+      await sleep(40);
+    }
+    await waitFor(() => win().location.hash === '#/quiz/results', 'the results route');
+    const heading = await waitFor(() => doc().querySelector('h1'), 'the results heading');
+    if (!/out of 10/.test(heading.textContent)) throw new Error('unexpected results heading "' + heading.textContent + '"');
+    const after = await waitFor(() => (stored('runs') || []).length === Math.min(before + 1, 20), 'the saved run');
+    if (!after) throw new Error('the run was not saved');
+    if (!doc().body.textContent.includes('Accuracy')) throw new Error('accuracy is missing from the results');
+  });
+
+  await check('keyboard shortcuts answer and advance the quiz', async () => {
+    win().location.hash = '#/quiz';
+    const start = await waitFor(() => byText('button', 'Start a new run'), 'the start button');
+    start.click();
+    await waitFor(() => doc().getElementById('quiz-card'), 'the question card');
+    press('1');
+    await waitFor(() => doc().querySelector('.quiz-feedback__verdict'), 'feedback after pressing 1');
+    press('Enter');
+    await waitFor(() => {
+      const text = doc().querySelector('.quiz-card__progress-text');
+      return text && text.textContent.includes('Question 2');
+    }, 'question two after pressing Enter');
+  });
+
+  await check('the profile rejects a bad name and saves a good one', async () => {
+    win().location.hash = '#/profile';
+    const input = await waitFor(() => doc().getElementById('profile-name'), 'the display name field');
+    const save = byText('button', 'Save name');
+    type(input, 'A');
+    await waitFor(() => {
+      const error = doc().querySelector('#profile-name-error');
+      return error && !error.hidden && error.textContent.length > 0;
+    }, 'the inline validation message');
+    if (!save.disabled) throw new Error('Save stayed enabled for a one-character name');
+    if (input.getAttribute('aria-invalid') !== 'true') throw new Error('the field is not marked invalid');
+    type(input, 'Ada Lovelace');
+    await waitFor(() => !byText('button', 'Save name').disabled, 'Save to enable for a valid name');
+    byText('button', 'Save name').click();
+    await waitFor(() => doc().querySelector('h1').textContent.includes('Ada Lovelace'), 'the updated greeting');
+    const profile = stored('profile');
+    if (profile.name !== 'Ada Lovelace') throw new Error('stored name is ' + profile.name);
+  });
+
+  await check('sign out keeps the scores and sign in restores the session', async () => {
+    byText('button', 'Sign out').click();
+    const signIn = await waitFor(() => byText('button', 'Sign in'), 'the signed-out state');
+    if (!doc().body.textContent.includes('Ada Lovelace')) throw new Error('the profile name should survive sign-out');
+    signIn.click();
+    await waitFor(() => doc().querySelector('h1').textContent.includes('Ada Lovelace'), 'the signed-in profile');
+  });
+
+  await check('no uncaught errors reached the console', async () => {
+    if (win().__constellaErrors && win().__constellaErrors.length) {
+      throw new Error(win().__constellaErrors.join(' | '));
+    }
+  });
+
+  log(failures.length ? 'INTERACTIVE FAILED (' + failures.length + '): ' + failures.join('; ') : 'INTERACTIVE OK');
+  document.title = failures.length ? 'INTERACTIVE FAILED' : 'INTERACTIVE OK';
+}());
+</script>
+</body>
+</html>
