@@ -70,7 +70,7 @@ See [`INSTALL.md`](INSTALL.md) for full setup and usage instructions.
 
 ## Architecture
 
-Open the repo and you'll find a complete Python application (98 files). Top-level layout: `assets/`, `css/`, `js/`, `tests/`, `tools/`. Kick off `./install.sh` to pull packages and seed the database, then the app is up. For environment-specific setup, see [`INSTALL.md`](INSTALL.md).
+Open the repo and you'll find a complete Python application (85 files). Top-level layout: `assets/`, `css/`, `js/`, `tests/`, `tools/`. Kick off `./install.sh` to pull packages and seed the database, then the app is up. For environment-specific setup, see [`INSTALL.md`](INSTALL.md).
 
 ## FAQ
 
